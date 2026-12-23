@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Export buyer dashboard</title>
+<style>
+:root{--ink:#1d2a2b;--soft:#5b6a6b;--line:#d8dfdc;--bg:#f3f6f4;--card:#fff;--brand:#0f5c55;--brass:#a8691a;--ok:#1c7a43;--bad:#b3362b}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--brand);color:#fff;padding:20px 24px}
+h1{margin:0;font-size:22px}header p{margin:2px 0 0;color:#d5e8e4}
+main{max-width:1240px;margin:0 auto;padding:20px 24px 60px;display:grid;gap:18px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+h2{margin:0 0 12px;font-size:17px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:0;border:0;background:none}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat b{display:block;font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums}.stat span{color:var(--soft)}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:18px}
+form,.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:grid;gap:4px;font-size:13px;color:var(--soft);flex:1 1 140px}
+input,select,textarea,button{font:inherit;color:var(--ink)}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #b9c4c0;border-radius:7px;background:#fff}
+button,.btn{padding:9px 15px;border:1px solid var(--brand);border-radius:7px;background:#fff;color:var(--brand);font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+button.main{background:var(--brand);color:#fff}button.live{background:var(--brass);border-color:var(--brass);color:#fff}
+button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid #e0a34c;outline-offset:2px}
+.table{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:8px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:#e9efec;white-space:nowrap}
+td small{display:block;color:var(--soft)}
+td input,th input{width:auto}
+.valid{color:var(--ok)}.invalid{color:var(--bad)}.unknown,.missing{color:var(--soft)}
+.bar{display:grid;grid-template-columns:110px 1fr 30px;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.bar i{height:10px;border-radius:0 4px 4px 0;background:var(--brand)}
+#say{position:sticky;top:0;z-index:5;margin:0;padding:10px 24px;background:#fff3dc;border-bottom:1px solid #e6cf9f}
+#say:empty{display:none}
+pre{white-space:pre-wrap;background:var(--bg);padding:12px;border-radius:8px;font:inherit}
+.hint{color:var(--soft);font-size:13px;margin:8px 0 0}
+@media(max-width:800px){.stats{grid-template-columns:1fr 1fr}.two{grid-template-columns:minmax(0,1fr)}main{padding:14px}}
+</style>
+</head>
+<body>
+<header><h1>Export buyer dashboard</h1><p>Find buyers abroad, check their contact details, and send one introduction email.</p></header>
+<p id="say" role="status" aria-live="polite"></p>
+<main>
+<div class="stats" id="stats"></div>
+<div class="two">
+<section><h2>Find buyers</h2>
+<form id="search">
+<label>Product<input name="product" value="Singing bowls" required></label>
+<label>Shop type<select name="group" id="groups"></select></label>
+<label>City<input name="city" value="Houston" required></label>
+<label>State<input name="state" value="Texas"></label>
+<label>Country<input name="country" value="United States"></label>
+<label>Maximum<input name="limit" type="number" min="1" max="100" value="30"></label>
+<button class="main">Find buyers</button>
+</form>
+<p class="hint">Search one city at a time. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
+<form id="import" style="margin-top:14px"><label>Add leads from LinkedIn, ImportYeti or a directory (CSV)<input type="file" name="file" accept=".csv" required></label><button>Import CSV</button></form>
+</section>
+<section><h2>Buyer types</h2><div id="types"></div></section>
+</div>
+<section>
+<div class="row"><h2 style="flex:1 1 200px;margin:0">Buyers</h2>
+<label>Search<input id="q" type="search"></label>
+<label>Email<select id="status"><option value="">All</option><option value="valid">Valid</option><option value="invalid">Invalid</option><option value="missing">Missing</option><option value="unknown">Not checked</option></select></label>
+<label>Buyer<select id="kind"><option value="">All</option><option value="business">Business</option><option value="individual">Individual</option></select></label>
+<button id="stop" type="button">Do not contact</button><button id="export" type="button">Export CSV</button></div>
+<div class="table" tabindex="0" role="region" aria-label="Buyers"><table><thead><tr><th><input type="checkbox" id="all" aria-label="Select all buyers with a valid email"></th><th>Company</th><th>Email</th><th>Phone</th><th>Place</th><th>Type</th><th>Fit</th><th>Source</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="hint" id="count"></p>
+</section>
+<div class="two">
+<section><h2>Introduction email</h2>
+<form id="mail">
+<label style="flex-basis:100%">Subject<input name="subject" value="Handmade singing bowls from India for {company}" required></label>
+<label style="flex-basis:100%">Message<textarea name="body" rows="9" required>Hello {contact},
+
+We export {product} made in India and are looking for stores in {city} that would like to stock them.
+
+Our product presentation is attached. If it looks useful, please reply and we will send prices, minimum order quantities and sample details.
+
+Thank you.</textarea></label>
+<button type="button" id="preview">Preview</button><button class="main">Test run</button><button type="button" id="live" class="live">Send emails</button>
+</form>
+<p class="hint" id="mode"></p><div id="shown"></div>
+</section>
+<section><h2>Presentation PDF</h2><form id="pdf"><label>Attached to every email<input type="file" name="file" accept="application/pdf" required></label><button>Upload PDF</button></form><p class="hint" id="pdfstate"></p></section>
+</div>
+<section><h2>Email history</h2><div class="table"><table><thead><tr><th>Time</th><th>Company</th><th>Email</th><th>Subject</th><th>Result</th></tr></thead><tbody id="history"></tbody></table></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),picked=new Set();let buyers=[],info={};
+const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+const say=t=>{$('say').textContent=t};
+async function api(path,body){
+  const opt={headers:{'X-Dashboard':'1'}};
+  if(body){opt.method='POST';if(body instanceof FormData)opt.body=body;else{opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(body)}}
+  const r=await fetch('/api/'+path,opt),d=await r.json().catch(()=>({}));
+  if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Please check what you entered and try again');
+  return d}
+async function run(button,busy,job){say(busy);button.disabled=true;try{const t=await job();await load();say(t)}catch(e){say(e.message==='Failed to fetch'?'The dashboard server is not running.':e.message)}finally{button.disabled=false}}
+const added=r=>`Found ${r.found}. Added ${r.added} new, matched ${r.merged} already in the list.`+(r.warning?' '+r.warning:'');
+function draw(){
+  const q=$('q').value.toLowerCase();
+  const list=buyers.filter(b=>(!$('status').value||b.email_status===$('status').value)&&(!$('kind').value||b.buyer_kind===$('kind').value)&&(!q||[b.name,b.email,b.city,b.buyer_type,b.source].join(' ').toLowerCase().includes(q)));
+  $('rows').replaceChildren(...list.map(b=>{
+    const tr=el('tr'),box=el('input'),can=b.email_status==='valid'&&!b.sent_at&&!b.do_not_contact;
+    box.type='checkbox';box.checked=picked.has(b.id);box.setAttribute('aria-label','Select '+b.name);box.onchange=()=>{box.checked?picked.add(b.id):picked.delete(b.id);count(list)};
+    const cell=(t,small,cls)=>{const d=el('td',t,cls);if(small)d.append(el('small',small));return d};
+    const first=el('td');first.append(box);
+    const name=el('td');
+    if(/^https?:\/\//i.test(b.website)){const a=el('a',b.name);a.href=b.website;a.target='_blank';a.rel='noopener noreferrer';name.append(a)}else name.textContent=b.name;
+    const note=b.do_not_contact?'Do not contact':b.sent_at?'Emailed '+new Date(b.sent_at).toLocaleDateString():b.contact_person;if(note)name.append(el('small',note));
+    tr.append(first,name,cell(b.email||'None found',b.email?b.email_note:'',b.email_status),cell(b.phone||'None found'),cell([b.city,b.state].filter(Boolean).join(', '),b.country),cell(b.buyer_type,b.buyer_kind+(b.classified_by==='gemini'?' (Gemini)':' (rules)')),cell(String(b.fit)),cell(b.source));
+    tr.dataset.can=can?b.id:'';return tr}));
+  if(!list.length){const tr=el('tr'),td=el('td',buyers.length?'No buyers match these filters.':'No buyers yet. Search a city or import a CSV.');td.colSpan=8;tr.append(td);$('rows').append(tr)}
+  count(list)}
+const count=list=>{$('count').textContent=`${list.length} shown, ${picked.size} selected`};
+async function load(){
+  let hist;[info,buyers,hist]=await Promise.all([api('overview'),api('buyers'),api('history')]);
+  for(const id of picked)if(!buyers.some(b=>b.id===id))picked.delete(id);
+  $('stats').replaceChildren(...[['Buyers found',info.buyers],['Valid emails',info.valid],['Phone numbers',info.phones],['Buyers emailed',info.sent]].map(([t,n])=>{const d=el('div','','stat');d.append(el('b',n),el('span',t));return d}));
+  if(!$('groups').options.length)$('groups').append(...info.groups.map(g=>el('option',g)));
+  const top=Math.max(1,...info.types.map(t=>t.n));
+  $('types').replaceChildren(...(info.types.length?info.types.map(t=>{const d=el('div','','bar'),i=el('i');i.style.width=t.n/top*100+'%';d.append(el('span',t.label),i,el('span',t.n));return d}):[el('p','Types appear after your first search.','hint')]));
+  $('types').append(el('p',info.gemini?'Sorted by Gemini.':'Sorted by simple rules. Add a Gemini key to .env to use AI.','hint'));
+  $('mode').textContent=info.missing.length?'Real sending is off until these are in .env: '+info.missing.join(', ')+'. A test run sends nothing.':`Real sending is on, up to ${info.limit} emails a day.`;
+  $('live').disabled=!!info.missing.length;
+  $('pdfstate').textContent=info.pdf?'A PDF is ready to attach.':'No PDF uploaded yet.';
+  $('history').replaceChildren(...(hist.length?hist.map(h=>{const tr=el('tr');tr.append(el('td',new Date(h.at).toLocaleString()),el('td',h.name),el('td',h.email),el('td',h.subject),el('td',h.status==='test'?'Test run, not sent':h.status==='sent'?'Sent':'Failed: '+h.detail));return tr}):[(()=>{const tr=el('tr'),td=el('td','No emails yet.');td.colSpan=5;tr.append(td);return tr})()]));
+  draw()}
+const mail=()=>({ids:[...picked],subject:$('mail').subject.value,body:$('mail').body.value});
+const need=()=>{if(!picked.size)throw Error('Select at least one buyer first.')};
+const outcome=r=>`${r.sent?`Sent ${r.sent}. `:''}${r.test?`Test run finished for ${r.test}. Nothing was sent. `:''}${r.failed?`Failed ${r.failed}. `:''}${r.skipped.length?`Skipped ${r.skipped.length}: ${[...new Set(r.skipped.map(x=>x.reason.toLowerCase()))].join(', ')}.`:''}`;
+$('search').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));d.limit=+d.limit;run(e.submitter,'Searching the map and reading company websites. This can take a minute.',async()=>added(await api('search',d)))};
+$('import').onsubmit=e=>{e.preventDefault();run(e.submitter,'Importing and checking emails.',async()=>added(await api('import',new FormData(e.target))))};
+$('pdf').onsubmit=e=>{e.preventDefault();run(e.submitter,'Uploading.',async()=>{await api('presentation',new FormData(e.target));return 'PDF saved.'})};
+$('mail').onsubmit=e=>{e.preventDefault();run(e.submitter,'Running the test.',async()=>{need();return outcome(await api('send',mail()))})};
+$('live').onclick=e=>{if(!picked.size)return say('Select at least one buyer first.');if(confirm(`Send real emails to ${picked.size} selected buyers?`))run(e.target,'Sending. Keep this page open.',async()=>outcome(await api('send',{...mail(),live:true})))};
+$('preview').onclick=e=>run(e.target,'Preparing the preview.',async()=>{need();const m=await api('preview',mail()),p=el('pre',`To: ${m.to}\nSubject: ${m.subject}\nAttachment: ${m.attachment?'Product-presentation.pdf':'none'}\n\n${m.body}`);$('shown').replaceChildren(p);return 'Preview ready.'});
+$('stop').onclick=e=>run(e.target,'Updating.',async()=>{need();const r=await api('do-not-contact',{ids:[...picked]});picked.clear();return `${r.updated} marked do not contact.`});
+$('export').onclick=()=>{location.href='/api/export'};
+$('all').onchange=e=>{document.querySelectorAll('#rows tr[data-can]').forEach(r=>{if(r.dataset.can)e.target.checked?picked.add(+r.dataset.can):picked.delete(+r.dataset.can)});draw()};
+['q','status','kind'].forEach(i=>$(i).addEventListener('input',draw));
+load().catch(e=>say(e.message));
+</script>
+</body>
+</html>
